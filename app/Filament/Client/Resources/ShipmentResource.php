@@ -6,6 +6,7 @@ use App\Enums\ShipmentStatus;
 use App\Filament\Client\Resources\ShipmentResource\Pages;
 use App\Models\Area;
 use App\Models\Destination;
+use App\Models\PinnedShipment;
 use App\Models\Shipment;
 use App\Models\TruckType;
 use App\Utils\AcceptedMedia;
@@ -178,12 +179,22 @@ class ShipmentResource extends Resource
                                 Forms\Components\Select::make('requested_truck')
                                     ->label('Truck Type')
                                     ->reactive()
-                                    ->options(function (callable $get, callable $set) {
+                                    ->afterStateHydrated(function (Set $set, $state, ?Shipment $record): void {
+                                        if ($record) {
+                                            $resolvedTruckType = $record->truck?->truckType?->name ?? $record->requested_truck;
+                                            if ($resolvedTruckType) {
+                                                $set('requested_truck', $resolvedTruckType);
+                                            }
+                                        }
+                                    })
+                                    ->options(function (callable $get, callable $set, ?Shipment $record) {
                                         $fromArea = $get('from_area');
                                         $toArea = $get('to_area');
                                         $company_id = auth()->user()->company_id;
+                                        $options = [];
+
                                         if ($fromArea && $toArea) {
-                                            return Destination::where('company_id', $company_id)
+                                            $options = Destination::where('company_id', $company_id)
                                                 ->where(function ($query) use ($fromArea, $toArea) {
                                                     $query->where(function ($q) use ($fromArea, $toArea) {
                                                         $q->where('from_area', $fromArea)
@@ -201,7 +212,14 @@ class ShipmentResource extends Resource
                                                 ->toArray();
                                         }
 
-                                        return [];
+                                        if ($record) {
+                                            $resolvedTruckType = $record->truck?->truckType?->name ?? $record->requested_truck;
+                                            if ($resolvedTruckType && ! array_key_exists($resolvedTruckType, $options)) {
+                                                $options[$resolvedTruckType] = $resolvedTruckType;
+                                            }
+                                        }
+
+                                        return $options;
                                     })
                                     ->afterStateUpdated(function (Forms\Components\Select $component, $state, callable $get, callable $set) {
                                         $fromArea = $get('from_area');
@@ -526,14 +544,23 @@ class ShipmentResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $scopeKey = fn (): string => PinnedShipment::scopeKeyForPanel('client', auth()->user()?->company_id);
+
         return $table
-            ->modifyQueryUsing(function (Builder $query) {
+            ->modifyQueryUsing(function (Builder $query) use ($scopeKey) {
                 $query->whereHas('user', function ($query) {
                     $query->where('company_id', auth()->user()->company_id);
                 });
+                PinnedShipment::applyPinOrdering($query, $scopeKey());
             })
+            ->defaultSort('created_at', 'desc')
+            ->recordClasses(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'bg-warning-50 dark:bg-warning-950/30' : null)
             ->columns([
-                Tables\Columns\TextColumn::make('id')->label('Code')->sortable(),
+                Tables\Columns\TextColumn::make('id')
+                    ->label('Code')
+                    ->sortable()
+                    ->icon(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'heroicon-s-bookmark' : null)
+                    ->iconColor('warning'),
                 Tables\Columns\TextColumn::make('company.name')->label('Company')->sortable(),
                 Tables\Columns\TextColumn::make('fromArea.name')->label('From'),
                 Tables\Columns\TextColumn::make('toArea.name')->label('To'),
@@ -557,6 +584,7 @@ class ShipmentResource extends Resource
                     ->multiple(),
             ])
             ->actions([
+                PinnedShipment::makeTableAction($scopeKey),
                 Tables\Actions\ViewAction::make(),
             ])
             ->bulkActions([

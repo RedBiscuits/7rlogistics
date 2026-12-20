@@ -4,6 +4,7 @@ namespace App\Filament\Finance\Resources;
 
 use App\Enums\ShipmentStatus;
 use App\Filament\Finance\Resources\ShipmentResource\ListShipments;
+use App\Models\PinnedShipment;
 use App\Models\Shipment;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -32,9 +33,18 @@ class FinanceShipmentResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $scopeKey = fn (): string => PinnedShipment::scopeKeyForPanel('finance');
+
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => PinnedShipment::applyPinOrdering($query, $scopeKey()))
+            ->defaultSort('created_at', 'desc')
+            ->recordClasses(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'bg-warning-50 dark:bg-warning-950/30' : null)
             ->columns([
-                Tables\Columns\TextColumn::make('id')->label('#')->sortable(),
+                Tables\Columns\TextColumn::make('id')
+                    ->label('#')
+                    ->sortable()
+                    ->icon(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'heroicon-s-bookmark' : null)
+                    ->iconColor('warning'),
                 Tables\Columns\TextColumn::make('company.name')->label('Company')->sortable(),
                 Tables\Columns\TextColumn::make('user.name')->label('User')->sortable()->getStateUsing(function (Shipment $record) {
                     return $record->user->name ?? 'N/A';
@@ -93,6 +103,7 @@ class FinanceShipmentResource extends Resource
                     }),
             ])
             ->actions([
+                PinnedShipment::makeTableAction($scopeKey),
                 Action::make('Invoice')
                     ->icon('heroicon-o-document-text')
                     ->url(function (Shipment $record) {

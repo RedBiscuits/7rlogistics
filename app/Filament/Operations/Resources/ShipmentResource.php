@@ -9,6 +9,7 @@ use App\Models\Area;
 use App\Models\Company;
 use App\Models\Destination;
 use App\Models\Driver;
+use App\Models\PinnedShipment;
 use App\Models\Shipment;
 use App\Models\Truck;
 use App\Models\User;
@@ -601,20 +602,29 @@ class ShipmentResource extends Resource
 
     public static function table(Table $table): Table
     {
+        $scopeKey = fn (): string => PinnedShipment::scopeKeyForPanel('operations');
+
         return $table
-            ->modifyQueryUsing(fn ($query) =>
+            ->modifyQueryUsing(function ($query) use ($scopeKey) {
                 $query->with([
                     'company',
                     'fromArea',
                     'toArea',
                     'truck.truckType',
                     'driver',
-                    'user'
-                ])->orderBy('created_at', 'desc')
-            )
+                    'user',
+                ]);
+                PinnedShipment::applyPinOrdering($query, $scopeKey());
+                $query->orderBy('created_at', 'desc');
+            })
             ->defaultSort('created_at', 'desc')
+            ->recordClasses(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'bg-warning-50 dark:bg-warning-950/30' : null)
             ->columns([
-                Tables\Columns\TextColumn::make('id')->label('Code')->sortable(),
+                Tables\Columns\TextColumn::make('id')
+                    ->label('Code')
+                    ->sortable()
+                    ->icon(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'heroicon-s-bookmark' : null)
+                    ->iconColor('warning'),
                 Tables\Columns\TextColumn::make('company.name')->label('Company')->sortable(),
                 Tables\Columns\TextColumn::make('fromArea.name')->label('From'),
                 Tables\Columns\TextColumn::make('toArea.name')->label('To'),
@@ -655,6 +665,7 @@ class ShipmentResource extends Resource
 
             ])
             ->actions([
+                PinnedShipment::makeTableAction($scopeKey),
                 // Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
 
