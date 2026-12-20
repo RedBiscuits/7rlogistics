@@ -31,11 +31,13 @@ class _2ShipmentsValuesOverview extends BaseWidget
                 ->color('success'),
 
             Stat::make(
-                'Total Spent',
+                'Total Spent (This Month)',
                 Shipment::where('status', 5)
-                    ->where('company_id', auth()->user()->company_id)->sum('price')
+                    ->where('company_id', auth()->user()->company_id)
+                    ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+                    ->sum('price')
             )
-                ->description('Money spent with 7R Logistics')
+                ->description('Money spent with 7R Logistics in ' . now()->format('F Y'))
                 ->icon('heroicon-o-currency-dollar')
                 ->chart([7, 2, 10, 3, 15, 4, 17])
                 ->color('danger'),

@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ->navigationItems([
                 NavigationItem::make('Attendances')
                     ->label('Attendances')
-                    ->url(fn () => Filament::getPanel('admin')->getUrl() . '/attendances')
+                    ->url(fn () => AttendanceResource::getUrl('index', panel: 'admin'))
                     ->icon('heroicon-o-clipboard-document-check')
                     ->group('System management')
                     ->sort(7),

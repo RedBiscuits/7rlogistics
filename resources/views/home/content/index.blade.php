@@ -45,7 +45,7 @@
     <!-- Structured Data for Organization -->
     <script type="application/ld+json">
     {
-      "@context": "https://schema.org",
+      "@@context": "https://schema.org",
       "@type": "Organization",
       "name": "7R Logistics",
       "url": "https://7rlogistics.com",

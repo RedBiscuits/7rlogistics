@@ -49,7 +49,7 @@
     <!-- Structured Data for Local Business -->
     <script type="application/ld+json">
     {
-      "@context": "https://schema.org",
+      "@@context": "https://schema.org",
       "@type": "LogisticsService",
       "name": "7R Logistics",
       "image": "https://7rlogistics.net/img/logo.webp",

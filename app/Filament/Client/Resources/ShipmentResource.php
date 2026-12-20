@@ -448,6 +448,79 @@ class ShipmentResource extends Resource
                     ->previewable(true)
                     ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes()),
 
+                Forms\Components\Section::make('Delivery Proofs')
+                    ->schema([
+                        SpatieMediaLibraryFileUpload::make('delivery_proofs')
+                            ->collection('delivery_proofs')
+                            ->label('Delivery Proof Images')
+                            ->downloadable()
+                            ->openable()
+                            ->multiple()
+                            ->maxFiles(10)
+                            ->previewable()
+                            ->disabled(),
+                    ])
+                    ->collapsible()
+                    ->collapsed(fn ($record) => ! $record || $record->getMedia('delivery_proofs')->isEmpty())
+                    ->visible(fn ($record) => $record && $record->exists),
+
+                Forms\Components\Section::make('Mobile App Photos')
+                    ->schema([
+                        SpatieMediaLibraryFileUpload::make('pickup_photos')
+                            ->collection('pickup_photos')
+                            ->label('Pickup Photos')
+                            ->downloadable()
+                            ->openable()
+                            ->multiple()
+                            ->maxFiles(10)
+                            ->previewable()
+                            ->image()
+                            ->disabled()
+                            ->helperText('Photos uploaded via mobile app when picking up shipment'),
+
+                        SpatieMediaLibraryFileUpload::make('delivery_photos')
+                            ->collection('delivery_photos')
+                            ->label('Delivery Photos')
+                            ->downloadable()
+                            ->openable()
+                            ->multiple()
+                            ->maxFiles(10)
+                            ->previewable()
+                            ->image()
+                            ->disabled()
+                            ->helperText('Photos uploaded via mobile app when delivering shipment'),
+
+                        SpatieMediaLibraryFileUpload::make('toll_photos')
+                            ->collection('toll_photos')
+                            ->label('Toll Photos')
+                            ->downloadable()
+                            ->openable()
+                            ->multiple()
+                            ->maxFiles(10)
+                            ->previewable()
+                            ->image()
+                            ->disabled()
+                            ->helperText('Photos uploaded via mobile app for toll receipts'),
+
+                        SpatieMediaLibraryFileUpload::make('signature')
+                            ->collection('signature')
+                            ->label('Delivery Signature')
+                            ->downloadable()
+                            ->openable()
+                            ->previewable()
+                            ->image()
+                            ->disabled()
+                            ->helperText('Signature captured via mobile app upon delivery'),
+                    ])
+                    ->collapsible()
+                    ->collapsed(fn ($record) => ! $record || (
+                        $record->getMedia('pickup_photos')->isEmpty()
+                        && $record->getMedia('delivery_photos')->isEmpty()
+                        && $record->getMedia('toll_photos')->isEmpty()
+                        && $record->getMedia('signature')->isEmpty()
+                    ))
+                    ->visible(fn ($record) => $record && $record->exists),
+
             ]);
     }
 
