@@ -23,6 +23,11 @@ class AttendancesRelationManager extends RelationManager
         return auth()->user()?->hasAnyRole(['HR', 'Super Admin']) ?? false;
     }
 
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function table(Table $table): Table
     {
         return $table

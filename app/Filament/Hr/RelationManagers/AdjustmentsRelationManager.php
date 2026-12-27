@@ -18,6 +18,11 @@ class AdjustmentsRelationManager extends RelationManager
 
     protected static ?string $title = 'Bonuses, Deductions & Double Pay';
 
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function form(Form $form): Form
     {
         return $form->schema([

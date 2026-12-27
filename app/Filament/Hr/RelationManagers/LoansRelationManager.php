@@ -14,6 +14,11 @@ class LoansRelationManager extends RelationManager
 
     protected static ?string $title = 'Loans';
 
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function form(Form $form): Form
     {
         return $form->schema([

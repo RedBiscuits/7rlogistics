@@ -15,6 +15,11 @@ class InstallmentsRelationManager extends RelationManager
 
     protected static ?string $title = 'Installments';
 
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function form(Form $form): Form
     {
         return $form->schema([

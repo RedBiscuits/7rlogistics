@@ -14,6 +14,11 @@ class CompOffEntriesRelationManager extends RelationManager
 
     protected static ?string $title = 'Moved Days Off (Comp-Off Ledger)';
 
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function form(Form $form): Form
     {
         return $form->schema([

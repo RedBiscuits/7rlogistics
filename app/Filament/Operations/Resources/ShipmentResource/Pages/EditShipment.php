@@ -90,6 +90,7 @@ class EditShipment extends EditRecord
         }
         unset($data['has_claim']);
         unset($data['claim_packages']);
+        unset($data['odometer_before'], $data['odometer_after']);
 
         $record->update($data);
 

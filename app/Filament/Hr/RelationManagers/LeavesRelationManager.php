@@ -15,6 +15,11 @@ class LeavesRelationManager extends RelationManager
 
     protected static ?string $title = 'Vacations / PTO / Annual Leaves';
 
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
     public function form(Form $form): Form
     {
         return $form->schema([
