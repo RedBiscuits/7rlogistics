@@ -71,6 +71,11 @@ class Driver extends Model implements HasMedia
         return $this->hasMany(DriverAttendance::class);
     }
 
+    public function permittedCompanies()
+    {
+        return $this->belongsToMany(Company::class, 'company_driver')->withTimestamps();
+    }
+
     /**
      * Encrypt biometric token before saving
      */

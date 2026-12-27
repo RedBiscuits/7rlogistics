@@ -4,6 +4,7 @@ namespace App\Filament\Super_Admin\Resources;
 
 use App\Components\Shipment\ClaimInformationComponent;
 use App\Enums\ShipmentStatus;
+use App\Filament\Shared\OdometerFormSection;
 use App\Filament\Shared\ShipmentTableComponents;
 use App\Filament\Super_Admin\Resources\ShipmentResource\Pages;
 use App\Models\Area;
@@ -341,16 +342,16 @@ class ShipmentResource extends Resource
                     ->schema([
                         Forms\Components\Repeater::make('packages')
                             ->relationship('packages')
-                            ->defaultItems(1)
+                            ->defaultItems(0)
                             ->columns(2)
-                            ->minItems(1)
+                            ->minItems(0)
                             ->addActionLabel('Add New Package')
                             ->schema([
                                 Forms\Components\Select::make('type')
                                     ->label('Package Type')
                                     ->reactive()
                                     ->options(['Box' => 'Box', 'Pallets' => 'Pallets', 'Other' => 'Other'])
-                                    ->required(),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('description')
                                     ->label('Description')
@@ -361,7 +362,7 @@ class ShipmentResource extends Resource
                                     ->label('Weight')
                                     ->debounce(1000)
                                     ->reactive()
-                                    ->required()
+                                    ->nullable()
                                     ->numeric()
                                     ->afterStateUpdated(function ($state, $set, $get) {
                                         if ($state !== null) {
@@ -369,7 +370,7 @@ class ShipmentResource extends Resource
                                             $quantity = floatval($get('quantity') ?: 0);
                                             $set('package_weight', $weight * $quantity);
 
-                                            $truckWeight = Truck::find($get('../../truck_id'))->truckType->weight ?? 0;
+                                            $truckWeight = Truck::find($get('../../truck_id'))?->truckType?->weight ?? 0;
                                             $totalPackageWeight = collect($get('../../packages') ?: [])->sum(fn ($package) => ($package['weight'] ?: 0) * ($package['quantity'] ?: 0));
                                             $availableWeight = $truckWeight - $totalPackageWeight;
 
@@ -385,23 +386,23 @@ class ShipmentResource extends Resource
                                 Forms\Components\TextInput::make('length')
                                     ->label('Length')
                                     ->numeric()
-                                    ->required(),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('width')
                                     ->label('Width')
                                     ->numeric()
-                                    ->required(),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('height')
                                     ->label('Height')
                                     ->numeric()
-                                    ->required(),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('quantity')
                                     ->label('Quantity')
                                     ->reactive()
                                     ->integer()
-                                    ->required()
+                                    ->nullable()
                                     ->debounce(500)
                                     ->afterStateUpdated(function ($state, $set, $get) {
                                         if ($state !== null) {
@@ -506,6 +507,8 @@ class ShipmentResource extends Resource
                     ->multiple()
                     ->maxFiles(5)
                     ->previewable(false),
+
+                OdometerFormSection::make(readOnly: false),
 
                 Forms\Components\Section::make('Delivery Proofs')
                     ->schema([
@@ -624,6 +627,7 @@ class ShipmentResource extends Resource
             ->filters(ShipmentTableComponents::filters($scopeKey, includeCompany: true))
             ->actions([
                 PinnedShipment::makeTableAction($scopeKey),
+                ShipmentTableComponents::duplicateAction(self::class),
                 // Tables\Actions\ViewAction::make(),
                 Tables\Actions\EditAction::make(),
 

@@ -4,6 +4,7 @@ namespace App\Filament\Client\Resources;
 
 use App\Enums\ShipmentStatus;
 use App\Filament\Client\Resources\ShipmentResource\Pages;
+use App\Filament\Shared\OdometerFormSection;
 use App\Filament\Shared\ShipmentTableComponents;
 use App\Models\Area;
 use App\Models\Destination;
@@ -270,11 +271,11 @@ class ShipmentResource extends Resource
                     ->schema([
                         Forms\Components\Repeater::make('packages')
                             ->relationship('packages')
-                            ->defaultItems(1)
+                            ->defaultItems(0)
                             ->columns(2)
-                            ->minItems(1)
+                            ->minItems(0)
                             ->addActionLabel('Add New Package')
-                            ->helperText('Enter package information and/or attachments')
+                            ->helperText('Optional: enter package information and/or attachments')
                             ->schema([
                                 Forms\Components\Select::make('type')
                                     ->label('Package Type')
@@ -295,7 +296,7 @@ class ShipmentResource extends Resource
                                             }
                                         },
                                     ])
-                                    ->required(fn (Get $get): bool => ! $get('attachment')),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('description')
                                     ->label('Description')
@@ -330,28 +331,28 @@ class ShipmentResource extends Resource
                                             }
                                         }
                                     })
-                                    ->required(fn (Get $get): bool => ! $get('attachment')),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('length')
                                     ->label('Length')
                                     ->numeric()
-                                    ->required(fn (Get $get): bool => ! $get('attachment')),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('width')
                                     ->label('Width')
                                     ->numeric()
-                                    ->required(fn (Get $get): bool => ! $get('attachment')),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('height')
                                     ->label('Height')
                                     ->numeric()
-                                    ->required(fn (Get $get): bool => ! $get('attachment')),
+                                    ->nullable(),
 
                                 Forms\Components\TextInput::make('quantity')
                                     ->label('Quantity')
                                     ->reactive()
                                     ->integer()
-                                    ->required(fn (Get $get): bool => ! $get('attachment'))
+                                    ->nullable()
                                     ->debounce(500)
                                     ->afterStateUpdated(function ($state, $set, $get) {
                                         if ($state !== null) {
@@ -386,10 +387,7 @@ class ShipmentResource extends Resource
                                     ->maxFiles(5)
                                     ->previewable(true)
                                     ->disabled(fn ($record): bool => $record !== null && $record->exists)
-                                    ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes())
-                                    ->required(
-                                        fn (Get $get): bool => ! ($get('weight') || $get('length') || $get('width') || $get('height') || $get('quantity'))
-                                    ),
+                                    ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes()),
 
                                 Forms\Components\Placeholder::make('package_weight')
                                     ->label('Package Weight')
@@ -488,6 +486,8 @@ class ShipmentResource extends Resource
                     ->previewable(true)
                     ->disabled(fn (?Shipment $record): bool => $record !== null && $record->exists)
                     ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes()),
+
+                OdometerFormSection::make(readOnly: true),
 
                 Forms\Components\Section::make('Delivery Proofs')
                     ->schema([

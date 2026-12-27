@@ -107,8 +107,15 @@ class ShipmentObserver
         ]);
     }
 
+    public function creating(Shipment $shipment): void
+    {
+        $this->syncTotalKm($shipment);
+    }
+
     public function updating(Shipment $shipment): void
     {
+        $this->syncTotalKm($shipment);
+
         // Record status change timestamps
         if ($shipment->isDirty('status')) {
             $newStatusValue = $shipment->getAttribute('status');
@@ -116,6 +123,14 @@ class ShipmentObserver
                 $newStatus = ShipmentStatus::from($newStatusValue);
                 $this->recordStatusTimestamp($shipment, $newStatus);
             }
+        }
+    }
+
+    private function syncTotalKm(Shipment $shipment): void
+    {
+        if ($shipment->start_odometer !== null && $shipment->end_odometer !== null) {
+            $diff = (float) $shipment->end_odometer - (float) $shipment->start_odometer;
+            $shipment->total_km = $diff >= 0 ? round($diff, 2) : 0.0;
         }
     }
 

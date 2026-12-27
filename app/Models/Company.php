@@ -34,6 +34,11 @@ class Company extends Model implements HasMedia
         return $this->hasMany(Shipment::class);
     }
 
+    public function permittedDrivers()
+    {
+        return $this->belongsToMany(Driver::class, 'company_driver')->withTimestamps();
+    }
+
     // public function registerMediaCollections(): void
     // {
     //     $this->addMediaCollection('attachments')

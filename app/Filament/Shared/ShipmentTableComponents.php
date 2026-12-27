@@ -2,11 +2,13 @@
 
 namespace App\Filament\Shared;
 
+use App\Actions\Shipment\DuplicateShipmentAction;
 use App\Enums\ShipmentStatus;
 use App\Models\PinnedShipment;
 use App\Models\Shipment;
 use App\Models\TruckType;
 use Filament\Forms\Components\DatePicker;
+use Filament\Notifications\Notification;
 use Filament\Tables;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -184,5 +186,26 @@ class ShipmentTableComponents
             });
 
         return $filters;
+    }
+
+    public static function duplicateAction(string $resourceClass): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('duplicate')
+            ->label('Duplicate')
+            ->icon('heroicon-o-document-duplicate')
+            ->color('info')
+            ->requiresConfirmation()
+            ->modalHeading('Duplicate Shipment')
+            ->modalDescription('Copies shipment details, stops, and packages with dates reset to now and status set to Pending.')
+            ->action(function (Shipment $record) use ($resourceClass) {
+                $copy = app(DuplicateShipmentAction::class)->execute($record);
+
+                Notification::make()
+                    ->title("Shipment #{$record->id} duplicated as #{$copy->id}")
+                    ->success()
+                    ->send();
+
+                return redirect($resourceClass::getUrl('edit', ['record' => $copy]));
+            });
     }
 }

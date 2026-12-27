@@ -48,6 +48,13 @@ class CompanyResource extends Resource
                     ->default(0)
                     ->minValue(0)
                     ->maxValue(255),
+                Forms\Components\Select::make('permittedDrivers')
+                    ->label('Client-Visible Drivers')
+                    ->relationship('permittedDrivers', 'name')
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->helperText('Drivers selected here will be visible (name, license, and attachments) in this company\'s Client portal.'),
                 SpatieMediaLibraryFileUpload::make('attachments')
                     ->collection('attachments')
                     ->label('Attachments')

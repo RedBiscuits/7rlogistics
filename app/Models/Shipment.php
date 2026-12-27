@@ -51,6 +51,11 @@ class Shipment extends Model implements HasMedia
         'driver_acknowledged_at' => 'datetime',
         'driver_on_way_to_collect_at' => 'datetime',
         'awaiting_collection_at' => 'datetime',
+        'start_odometer' => 'decimal:2',
+        'end_odometer' => 'decimal:2',
+        'total_km' => 'decimal:2',
+        'trip_started_at' => 'datetime',
+        'trip_ended_at' => 'datetime',
     ];
 
     protected static function boot()
@@ -243,6 +248,14 @@ class Shipment extends Model implements HasMedia
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/jpg']);
 
         $this->addMediaCollection('signature')
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/jpg', 'image/webp']);
+
+        $this->addMediaCollection('odometer_before')
+            ->singleFile()
+            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/jpg', 'image/webp']);
+
+        $this->addMediaCollection('odometer_after')
+            ->singleFile()
             ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/jpg', 'image/webp']);
     }
 
