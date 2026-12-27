@@ -43,19 +43,19 @@
             }
         }
     }"
-    class="rounded-lg border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-900/40"
+    style="border-radius: 0.5rem; padding: 0.75rem; border: 1px solid rgba(156,163,175,0.35); background: rgba(156,163,175,0.08);"
 >
     <div class="flex flex-wrap items-center gap-3">
-        <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-200 cursor-pointer px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-100">
+        <label style="cursor: pointer; padding: 0.375rem 0.75rem; border-radius: 0.375rem; border: 1px solid rgba(156,163,175,0.45); font-size: 0.75rem; font-weight: 600;" class="inline-flex items-center gap-2">
             <input id="ocr-start-file" type="file" accept="image/*" class="hidden" @change="scanField('start_odometer', 'ocr-start-file')" />
             <span x-text="scanning === 'start_odometer' ? 'Scanning Start...' : 'OCR Read Start KM'"></span>
         </label>
 
-        <label class="inline-flex items-center gap-2 text-xs font-medium text-gray-700 dark:text-gray-200 cursor-pointer px-3 py-1.5 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 hover:bg-gray-100">
+        <label style="cursor: pointer; padding: 0.375rem 0.75rem; border-radius: 0.375rem; border: 1px solid rgba(156,163,175,0.45); font-size: 0.75rem; font-weight: 600;" class="inline-flex items-center gap-2">
             <input id="ocr-end-file" type="file" accept="image/*" class="hidden" @change="scanField('end_odometer', 'ocr-end-file')" />
             <span x-text="scanning === 'end_odometer' ? 'Scanning End...' : 'OCR Read End KM'"></span>
         </label>
 
-        <span x-show="statusMsg" x-text="statusMsg" class="text-xs text-gray-600 dark:text-gray-300"></span>
+        <span x-show="statusMsg" x-text="statusMsg" class="text-xs opacity-90"></span>
     </div>
 </div>

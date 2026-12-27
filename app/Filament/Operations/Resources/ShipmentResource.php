@@ -141,7 +141,7 @@ class ShipmentResource extends Resource
                                     ->required(),
 
                                 Forms\Components\DateTimePicker::make('pickup_date')
-                                    ->label('Pickup Date')
+                                    ->label('Shipment Date (Pickup)')
                                     ->required(),
 
                                 Forms\Components\DateTimePicker::make('created_at')
@@ -270,7 +270,7 @@ class ShipmentResource extends Resource
                                         $toArea = $get('to_area');
                                         $company_id = $get('company_id');
                                         if ($fromArea && $toArea) {
-                                            return Truck::select('trucks.id', 'trucks.name', 'trucks.plate_number')
+                                            return Truck::select('trucks.id', 'trucks.name', 'trucks.plate_number', 'truck_types.name as truck_type_name')
                                                 ->join('truck_types', 'trucks.truck_type_id', '=', 'truck_types.id')
                                                 ->join('destinations', 'truck_types.id', '=', 'destinations.truck_type_id')
                                                 ->where(function ($query) use ($fromArea, $toArea) {
@@ -285,7 +285,11 @@ class ShipmentResource extends Resource
                                                 ->where('destinations.company_id', $company_id)
                                                 ->get()
                                                 ->mapWithKeys(function ($truck) {
-                                                    return [$truck->id => $truck->name.' - '.$truck->plate_number];
+                                                    $label = strcasecmp(trim($truck->truck_type_name), trim($truck->name)) === 0
+                                                        ? "{$truck->truck_type_name} ({$truck->plate_number})"
+                                                        : "{$truck->truck_type_name} — {$truck->name} ({$truck->plate_number})";
+
+                                                    return [$truck->id => $label];
                                                 });
                                         }
 
@@ -441,7 +445,7 @@ class ShipmentResource extends Resource
                                             $weight = floatval($get('weight') ?: 0);
                                             $set('package_weight', $weight * $quantity);
 
-                                            $truckWeight = Truck::find($get('truck_id'))->truckType->weight ?? 0;
+                                            $truckWeight = Truck::find($get('truck_id'))?->truckType?->weight ?? 0;
                                             $totalPackageWeight = collect($get('packages') ?: [])->sum(
                                                 fn ($package) => (floatval($package['weight'] ?: 0) * floatval($package['quantity'] ?: 0))
                                             );
@@ -472,7 +476,7 @@ class ShipmentResource extends Resource
                                     ->label('Package Weight')
                                     ->content(fn ($get) => new HtmlString('<h1>'.(($get('weight') ?: 0) * ($get('quantity') ?: 0)).'</h1>')),
                             ])->afterStateUpdated(function ($state, $set, $get) {
-                                $truckWeight = Truck::find($get('truck_id'))->truckType->weight ?? 0;
+                                $truckWeight = Truck::find($get('truck_id'))?->truckType?->weight ?? 0;
                                 $totalPackageWeight = collect($get('packages') ?: [])->sum(fn ($package) => ($package['weight'] ?: 0) * ($package['quantity'] ?: 0));
                                 $availableWeight = $truckWeight - $totalPackageWeight;
                                 $set('available_weight', $availableWeight);
@@ -489,7 +493,7 @@ class ShipmentResource extends Resource
                         Forms\Components\Placeholder::make('available_weight')
                             ->label('Available Weight in Selected Truck')
                             ->content(function ($get) {
-                                $truckWeight = Truck::find($get('truck_id'))->truckType->weight ?? 0;
+                                $truckWeight = Truck::find($get('truck_id'))?->truckType?->weight ?? 0;
                                 $totalPackageWeight = collect($get('packages') ?: [])->sum(fn ($package) => ($package['weight'] ?: 0) * ($package['quantity'] ?: 0));
                                 $availableWeight = $truckWeight - $totalPackageWeight;
 

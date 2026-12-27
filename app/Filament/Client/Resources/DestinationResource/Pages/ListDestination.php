@@ -12,6 +12,16 @@ class ListDestination extends ListRecords
 {
     protected static string $resource = DestinationResource::class;
 
+    public function getHeading(): string
+    {
+        return 'Destinations & Agreed Rates';
+    }
+
+    public function getSubheading(): ?string
+    {
+        return 'Pre-approved shipping routes and pricing for your company. To book a new trip, go to Shipments.';
+    }
+
     public function getTabs(): array
     {
         return [

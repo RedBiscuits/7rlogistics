@@ -404,17 +404,17 @@ class ShipmentResource extends Resource
                         Forms\Components\Placeholder::make('total_weight')
                             ->label('Total Weight of All Packages')
                             ->content(function ($get) {
-                                // Check if only attachments are provided
-                                $hasOnlyAttachments = collect($get('packages') ?: [])->every(function ($package) {
-                                    return $package['attachment'] &&
-                                        ! ($package['weight'] || $package['length'] || $package['width'] || $package['height'] || $package['quantity']);
+                                $packages = collect($get('packages') ?: []);
+                                $hasOnlyAttachments = $packages->isNotEmpty() && $packages->every(function ($package) {
+                                    return ! empty($package['attachment']) &&
+                                        ! (($package['weight'] ?? null) || ($package['length'] ?? null) || ($package['width'] ?? null) || ($package['height'] ?? null) || ($package['quantity'] ?? null));
                                 });
 
                                 if ($hasOnlyAttachments) {
                                     return new HtmlString('<div class="text-warning-600">Shipment will be reviewed before processing</div>');
                                 }
 
-                                $totalWeight = collect($get('packages') ?: [])->sum(fn ($package) => ($package['weight'] ?: 0) * ($package['quantity'] ?: 0));
+                                $totalWeight = $packages->sum(fn ($package) => (floatval($package['weight'] ?? 0)) * (floatval($package['quantity'] ?? 0)));
 
                                 return new HtmlString('<h1>'.$totalWeight.'</h1>');
                             }),
@@ -422,18 +422,18 @@ class ShipmentResource extends Resource
                         Forms\Components\Placeholder::make('available_weight')
                             ->label('Available Weight in Selected Truck')
                             ->content(function ($get) {
-                                // Check if only attachments are provided
-                                $hasOnlyAttachments = collect($get('packages') ?: [])->every(function ($package) {
-                                    return $package['attachment'] &&
-                                        ! ($package['weight'] || $package['length'] || $package['width'] || $package['height'] || $package['quantity']);
+                                $packages = collect($get('packages') ?: []);
+                                $hasOnlyAttachments = $packages->isNotEmpty() && $packages->every(function ($package) {
+                                    return ! empty($package['attachment']) &&
+                                        ! (($package['weight'] ?? null) || ($package['length'] ?? null) || ($package['width'] ?? null) || ($package['height'] ?? null) || ($package['quantity'] ?? null));
                                 });
 
                                 if ($hasOnlyAttachments) {
                                     return new HtmlString('<div class="text-warning-600">Shipment will be reviewed before processing</div>');
                                 }
 
-                                $truckWeight = TruckType::where('name', $get('requested_truck'))->first()->weight ?? 0;
-                                $totalPackageWeight = collect($get('packages') ?: [])->sum(fn ($package) => ($package['weight'] ?: 0) * ($package['quantity'] ?: 0));
+                                $truckWeight = TruckType::where('name', $get('requested_truck'))->first()?->weight ?? 0;
+                                $totalPackageWeight = $packages->sum(fn ($package) => (floatval($package['weight'] ?? 0)) * (floatval($package['quantity'] ?? 0)));
                                 $availableWeight = $truckWeight - $totalPackageWeight;
 
                                 return new HtmlString('<h1>'.$availableWeight.'</h1>');
@@ -442,10 +442,10 @@ class ShipmentResource extends Resource
                         Forms\Components\Placeholder::make('total_price')
                             ->label('Total Price')
                             ->content(function ($get) {
-                                // Check if only attachments are provided
-                                $hasOnlyAttachments = collect($get('packages') ?: [])->every(function ($package) {
-                                    return $package['attachment'] &&
-                                        ! ($package['weight'] || $package['length'] || $package['width'] || $package['height'] || $package['quantity']);
+                                $packages = collect($get('packages') ?: []);
+                                $hasOnlyAttachments = $packages->isNotEmpty() && $packages->every(function ($package) {
+                                    return ! empty($package['attachment']) &&
+                                        ! (($package['weight'] ?? null) || ($package['length'] ?? null) || ($package['width'] ?? null) || ($package['height'] ?? null) || ($package['quantity'] ?? null));
                                 });
 
                                 if ($hasOnlyAttachments) {
@@ -456,20 +456,24 @@ class ShipmentResource extends Resource
                                 $toArea = $get('to_area');
                                 $truckName = $get('requested_truck');
                                 $company_id = auth()->user()->company_id;
+                                $truckTypeId = $truckName ? TruckType::where('name', $truckName)->first()?->id : null;
 
-                                if ($fromArea && $toArea && $truckName) {
-                                    return new HtmlString('<h1>'.Destination::where('company_id', $company_id)
-                                        ->where(function ($query) use ($fromArea, $toArea, $truckName) {
+                                if ($fromArea && $toArea && $truckTypeId) {
+                                    $price = Destination::where('company_id', $company_id)
+                                        ->where(function ($query) use ($fromArea, $toArea) {
                                             $query->where(function ($q) use ($fromArea, $toArea) {
                                                 $q->where('from_area', $fromArea)
                                                     ->where('to_area', $toArea);
                                             })->orWhere(function ($q) use ($fromArea, $toArea) {
                                                 $q->where('to_area', $fromArea)
                                                     ->where('from_area', $toArea);
-                                            })->where('truck_type_id', TruckType::where('name', $truckName)->first()->id);
+                                            });
                                         })
+                                        ->where('truck_type_id', $truckTypeId)
                                         ->whereNotNull('price')
-                                        ->first()->price.'</h1>');
+                                        ->value('price') ?? 0;
+
+                                    return new HtmlString('<h1>'.$price.'</h1>');
                                 }
 
                                 return new HtmlString('<h1>'. 0 .'</h1>');
@@ -605,6 +609,7 @@ class ShipmentResource extends Resource
             ->filters(ShipmentTableComponents::filters($scopeKey, includeCompany: false))
             ->actions([
                 PinnedShipment::makeTableAction($scopeKey),
+                ShipmentTableComponents::duplicateAction(self::class, 'view'),
                 Tables\Actions\ViewAction::make(),
             ])
             ->bulkActions([

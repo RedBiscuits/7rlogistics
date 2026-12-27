@@ -175,6 +175,18 @@ class ShipmentTableComponents
                 ->preload();
         }
 
+        $filters[] = Tables\Filters\Filter::make('price_range')
+            ->label('Price Range (EGP)')
+            ->form([
+                \Filament\Forms\Components\TextInput::make('min_price')->label('Min Price')->numeric(),
+                \Filament\Forms\Components\TextInput::make('max_price')->label('Max Price')->numeric(),
+            ])
+            ->query(function (Builder $query, array $data): Builder {
+                return $query
+                    ->when($data['min_price'] ?? null, fn (Builder $q, $v) => $q->where('price', '>=', $v))
+                    ->when($data['max_price'] ?? null, fn (Builder $q, $v) => $q->where('price', '<=', $v));
+            });
+
         $filters[] = Tables\Filters\Filter::make('pinned_only')
             ->label('Pinned Only')
             ->query(function (Builder $query) use ($scopeKeyResolver): Builder {
@@ -188,7 +200,7 @@ class ShipmentTableComponents
         return $filters;
     }
 
-    public static function duplicateAction(string $resourceClass): Tables\Actions\Action
+    public static function duplicateAction(string $resourceClass, string $redirectPage = 'edit'): Tables\Actions\Action
     {
         return Tables\Actions\Action::make('duplicate')
             ->label('Duplicate')
@@ -197,7 +209,7 @@ class ShipmentTableComponents
             ->requiresConfirmation()
             ->modalHeading('Duplicate Shipment')
             ->modalDescription('Copies shipment details, stops, and packages with dates reset to now and status set to Pending.')
-            ->action(function (Shipment $record) use ($resourceClass) {
+            ->action(function (Shipment $record) use ($resourceClass, $redirectPage) {
                 $copy = app(DuplicateShipmentAction::class)->execute($record);
 
                 Notification::make()
@@ -205,7 +217,7 @@ class ShipmentTableComponents
                     ->success()
                     ->send();
 
-                return redirect($resourceClass::getUrl('edit', ['record' => $copy]));
+                return redirect($resourceClass::getUrl($redirectPage, ['record' => $copy]));
             });
     }
 }

@@ -113,6 +113,14 @@ class DriverResource extends Resource
                     ->image()
                     ->previewable(),
 
+                \Filament\Forms\Components\Select::make('permittedCompanies')
+                    ->label('Client Companies Allowed to View Driver')
+                    ->relationship('permittedCompanies', 'name')
+                    ->multiple()
+                    ->searchable()
+                    ->preload()
+                    ->helperText('Selected client companies can view this driver\'s name, license, and attachments in their Client portal.'),
+
                 SpatieMediaLibraryFileUpload::make('profile_photo')
                     ->collection('profile_photo')
                     ->label('Avatar / Profile Photo')

@@ -83,8 +83,14 @@ class AppServiceProvider extends ServiceProvider
                     }
                     .fi-fo-field-wrp-label,
                     .fi-ta-header-cell-label,
-                    .fi-wi-stats-overview-stat-description {
+                    .fi-wi-stats-overview-stat-description,
+                    .fi-fo-select .choices.is-disabled,
+                    .fi-fo-select .choices.is-disabled .choices__inner,
+                    .fi-fo-select .choices.is-disabled .choices__item {
                         opacity: 1 !important;
+                    }
+                    .dark .fi-fo-select .choices.is-disabled .choices__item {
+                        color: rgb(243 244 246) !important;
                     }
                     /* Ensure light-mode badge labels remain high-contrast */
                     .fi-badge {
