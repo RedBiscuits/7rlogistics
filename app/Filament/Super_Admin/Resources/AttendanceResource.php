@@ -52,7 +52,7 @@ class AttendanceResource extends Resource
                             ->relationship('location', 'name')
                             ->searchable()
                             ->preload()
-                            ->required(),
+                            ->nullable(),
                         Forms\Components\DatePicker::make('date')
                             ->label('Date')
                             ->required(),
@@ -117,13 +117,13 @@ class AttendanceResource extends Resource
 
                 Tables\Columns\TextColumn::make('check_in_at')
                     ->label('Check-in')
-                    ->dateTime('d-m-Y H:i')
+                    ->dateTime('d-m-Y H:i', DriverAttendance::OPERATIONAL_TIMEZONE)
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('check_out_at')
                     ->label('Check-out')
-                    ->dateTime('d-m-Y H:i')
-                    ->placeholder('N/A')
+                    ->dateTime('d-m-Y H:i', DriverAttendance::OPERATIONAL_TIMEZONE)
+                    ->placeholder('Open shift')
                     ->sortable(),
 
                 Tables\Columns\TextColumn::make('hours_worked')
@@ -132,18 +132,18 @@ class AttendanceResource extends Resource
                     ->suffix(' hrs')
                     ->sortable(),
 
-                Tables\Columns\IconColumn::make('status')
+                Tables\Columns\TextColumn::make('status')
                     ->label('Status')
-                    ->getStateUsing(fn ($record) => $record->check_out_at ? 'completed' : 'checked_in')
-                    ->icon(fn (string $state): string => match ($state) {
-                        'completed' => 'heroicon-o-check-circle',
-                        'checked_in' => 'heroicon-o-clock',
-                        default => 'heroicon-o-question-mark-circle',
+                    ->badge()
+                    ->getStateUsing(fn (DriverAttendance $record): string => match (true) {
+                        $record->needsHrReview() => 'Review (>16h)',
+                        $record->check_out_at !== null => 'Completed',
+                        default => 'Checked In',
                     })
                     ->color(fn (string $state): string => match ($state) {
-                        'completed' => 'success',
-                        'checked_in' => 'warning',
-                        default => 'gray',
+                        'Completed' => 'success',
+                        'Review (>16h)' => 'danger',
+                        default => 'warning',
                     }),
             ])
             ->filters([

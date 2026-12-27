@@ -2,6 +2,7 @@
 
 namespace App\Filament\Client\Widgets;
 
+use App\Filament\Client\Resources\ShipmentResource;
 use App\Models\Shipment;
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
@@ -20,14 +21,14 @@ class _2ShipmentsValuesOverview extends BaseWidget
                 ->description('Total Number of On Delivery Shipments')
                 ->icon('heroicon-o-arrow-up-tray')
                 ->chart([7, 2, 10, 3, 15, 4, 17])
-                ->url('admin/shipments?tableFilters[status][value]=canceled&tableFilters[status][values][0]=4')
+                ->url(ShipmentResource::getUrl('index', ['tableFilters' => ['status' => ['values' => [4]]]]))
                 ->color('ON_ITS_WAY'),
 
             Stat::make('Completed Shipments', Shipment::where('status', 5)->where('company_id', auth()->user()->company_id)->count())
                 ->description('Shipments delivered and quoted')
                 ->icon('heroicon-o-check-circle')
                 ->chart([7, 2, 10, 3, 15, 4, 17])
-                ->url('admin/shipments?tableFilters[status][value]=canceled&tableFilters[status][values][0]=5')
+                ->url(ShipmentResource::getUrl('index', ['tableFilters' => ['status' => ['values' => [5]]]]))
                 ->color('success'),
 
             Stat::make(

@@ -18,9 +18,13 @@ class DestinationResource extends Resource
 {
     protected static ?string $model = Destination::class;
 
-    protected static ?string $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static ?string $navigationIcon = 'heroicon-o-map-pin';
 
-    protected static ?string $navigationGroup = 'Location';
+    protected static ?string $navigationGroup = 'Pricing & Routes';
+
+    protected static ?string $navigationLabel = 'Destinations & Rates';
+
+    protected static ?int $navigationSort = 99;
 
     public static function form(Form $form): Form
     {

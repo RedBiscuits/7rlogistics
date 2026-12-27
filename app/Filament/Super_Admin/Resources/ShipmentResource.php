@@ -4,6 +4,7 @@ namespace App\Filament\Super_Admin\Resources;
 
 use App\Components\Shipment\ClaimInformationComponent;
 use App\Enums\ShipmentStatus;
+use App\Filament\Shared\ShipmentTableComponents;
 use App\Filament\Super_Admin\Resources\ShipmentResource\Pages;
 use App\Models\Area;
 use App\Models\Company;
@@ -578,20 +579,24 @@ class ShipmentResource extends Resource
         $scopeKey = fn (): string => PinnedShipment::scopeKeyForPanel('admin');
 
         return $table
-            ->modifyQueryUsing(fn ($query) => PinnedShipment::applyPinOrdering($query, $scopeKey()))
-            ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(function ($query) use ($scopeKey) {
+                $query->with(['company', 'fromArea', 'toArea', 'truck.truckType', 'driver']);
+                PinnedShipment::applyPinOrdering($query, $scopeKey());
+            })
+            ->defaultSort('pickup_date', 'desc')
             ->recordClasses(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'bg-warning-50 dark:bg-warning-950/30' : null)
             ->columns([
                 Tables\Columns\TextColumn::make('id')
                     ->label('Code')
+                    ->searchable()
                     ->sortable()
                     ->icon(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'heroicon-s-bookmark' : null)
                     ->iconColor('warning'),
-                Tables\Columns\TextColumn::make('company.name')->label('Company')->sortable(),
-                Tables\Columns\TextColumn::make('fromArea.name')->label('From'),
-                Tables\Columns\TextColumn::make('toArea.name')->label('To'),
-                Tables\Columns\TextColumn::make('truck')->label('Truck')
-                    ->getStateUsing(fn ($record) => $record->truck ? $record->truck->name.' - ('.$record->truck->plate_number.')' : ''),
+                Tables\Columns\TextColumn::make('company.name')->label('Company')->searchable()->sortable(),
+                Tables\Columns\TextColumn::make('fromArea.name')->label('From')->searchable(),
+                Tables\Columns\TextColumn::make('toArea.name')->label('To')->searchable(),
+                ShipmentTableComponents::truckColumn(),
+                ShipmentTableComponents::driverColumn(),
                 Tables\Columns\TextColumn::make('status')->label('Status')->badge(),
                 Tables\Columns\TextColumn::make('driver_acknowledged_at')
                     ->label('Acknowledged')
@@ -611,25 +616,12 @@ class ShipmentResource extends Resource
                     ->dateTime('Y-m-d H:i')
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                Tables\Columns\TextColumn::make('price')->label('Price')->money('EGP'),
-                Tables\Columns\TextColumn::make('created_at')->label('Creation Date')->dateTime('Y-m-d H:i A'),
+                Tables\Columns\TextColumn::make('price')->label('Price')->money('EGP')->sortable(),
+                ShipmentTableComponents::shipmentDateColumn(),
+                ShipmentTableComponents::awbColumn(),
+                ShipmentTableComponents::receiverColumn(),
             ])
-            ->filters([
-                Tables\Filters\SelectFilter::make('status')->label('Status')
-                    ->options(ShipmentStatus::class)
-                    ->multiple(),
-                Tables\Filters\SelectFilter::make('fromArea')
-                    ->relationship('fromArea', 'name'),
-                Tables\Filters\SelectFilter::make('toArea')
-                    ->relationship('toArea', 'name'),
-                Tables\Filters\SelectFilter::make('truck')
-                    ->relationship('truck', 'plate_number'),
-                Tables\Filters\SelectFilter::make('driver')
-                    ->relationship('driver', 'name'),
-                Tables\Filters\SelectFilter::make('company')
-                    ->relationship('company', 'name'),
-
-            ])
+            ->filters(ShipmentTableComponents::filters($scopeKey, includeCompany: true))
             ->actions([
                 PinnedShipment::makeTableAction($scopeKey),
                 // Tables\Actions\ViewAction::make(),

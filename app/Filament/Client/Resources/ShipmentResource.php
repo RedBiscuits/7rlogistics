@@ -4,6 +4,7 @@ namespace App\Filament\Client\Resources;
 
 use App\Enums\ShipmentStatus;
 use App\Filament\Client\Resources\ShipmentResource\Pages;
+use App\Filament\Shared\ShipmentTableComponents;
 use App\Models\Area;
 use App\Models\Destination;
 use App\Models\PinnedShipment;
@@ -57,13 +58,23 @@ class ShipmentResource extends Resource
                                     ->required(),
 
                                 Forms\Components\DateTimePicker::make('pickup_date')
-                                    ->label('Pickup Date')
+                                    ->label('Shipment Date (Pickup)')
                                     ->date()
                                     ->required(),
 
                                 Forms\Components\TextInput::make('awb')
                                     ->label('AWB | B/L Number')
                                     ->required(),
+
+                                Forms\Components\Placeholder::make('assigned_truck_plate')
+                                    ->label('Assigned Truck & Plate')
+                                    ->content(fn (?Shipment $record): string => $record ? ShipmentTableComponents::formatTruckDisplay($record) : '—')
+                                    ->visible(fn (?Shipment $record): bool => $record !== null && $record->exists),
+
+                                Forms\Components\Placeholder::make('assigned_driver')
+                                    ->label('Assigned Driver')
+                                    ->content(fn (?Shipment $record): string => $record?->driver?->name ?? 'Unassigned')
+                                    ->visible(fn (?Shipment $record): bool => $record !== null && $record->exists),
                             ]),
                     ]),
 
@@ -242,6 +253,16 @@ class ShipmentResource extends Resource
                                         }
                                     })
                                     ->required(),
+
+                                Forms\Components\Placeholder::make('assigned_truck_plate')
+                                    ->label('Assigned Truck & Plate')
+                                    ->content(fn (?Shipment $record): string => $record ? ShipmentTableComponents::formatTruckDisplay($record) : '—')
+                                    ->visible(fn (?Shipment $record): bool => $record !== null && $record->exists),
+
+                                Forms\Components\Placeholder::make('assigned_driver')
+                                    ->label('Assigned Driver')
+                                    ->content(fn (?Shipment $record): string => $record?->driver?->name ?? 'Unassigned')
+                                    ->visible(fn (?Shipment $record): bool => $record !== null && $record->exists),
                             ]),
                     ]),
 
@@ -364,6 +385,7 @@ class ShipmentResource extends Resource
                                     ->multiple()
                                     ->maxFiles(5)
                                     ->previewable(true)
+                                    ->disabled(fn ($record): bool => $record !== null && $record->exists)
                                     ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes())
                                     ->required(
                                         fn (Get $get): bool => ! ($get('weight') || $get('length') || $get('width') || $get('height') || $get('quantity'))
@@ -464,6 +486,7 @@ class ShipmentResource extends Resource
                     ->multiple()
                     ->maxFiles(5)
                     ->previewable(true)
+                    ->disabled(fn (?Shipment $record): bool => $record !== null && $record->exists)
                     ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes()),
 
                 Forms\Components\Section::make('Delivery Proofs')
@@ -548,41 +571,31 @@ class ShipmentResource extends Resource
 
         return $table
             ->modifyQueryUsing(function (Builder $query) use ($scopeKey) {
-                $query->whereHas('user', function ($query) {
-                    $query->where('company_id', auth()->user()->company_id);
-                });
+                $query->with(['company', 'fromArea', 'toArea', 'truck.truckType', 'driver'])
+                    ->where('company_id', auth()->user()->company_id);
                 PinnedShipment::applyPinOrdering($query, $scopeKey());
             })
-            ->defaultSort('created_at', 'desc')
+            ->defaultSort('pickup_date', 'desc')
             ->recordClasses(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'bg-warning-50 dark:bg-warning-950/30' : null)
             ->columns([
                 Tables\Columns\TextColumn::make('id')
                     ->label('Code')
+                    ->searchable()
                     ->sortable()
                     ->icon(fn (Shipment $record): ?string => PinnedShipment::isPinned($scopeKey(), (int) $record->id) ? 'heroicon-s-bookmark' : null)
                     ->iconColor('warning'),
                 Tables\Columns\TextColumn::make('company.name')->label('Company')->sortable(),
-                Tables\Columns\TextColumn::make('fromArea.name')->label('From'),
-                Tables\Columns\TextColumn::make('toArea.name')->label('To'),
-                Tables\Columns\TextColumn::make('requested_truck')
-                    ->label('Truck')
-                    ->getStateUsing(function ($record) {
-                        if ($record->truck?->truckType?->name) {
-                            return $record->truck?->truckType?->name ?? $record->requested_truck;
-                        }
-
-                        return $record->requested_truck;
-                    }),
+                Tables\Columns\TextColumn::make('fromArea.name')->label('From')->searchable(),
+                Tables\Columns\TextColumn::make('toArea.name')->label('To')->searchable(),
+                ShipmentTableComponents::truckColumn(),
+                ShipmentTableComponents::driverColumn(),
                 Tables\Columns\TextColumn::make('status')->label('Status')->badge(),
-                Tables\Columns\TextColumn::make('price')->label('Price')->money('EGP'),
-                Tables\Columns\TextColumn::make('created_at')->label('Creation Date')->dateTime('Y-m-d H:i A'),
-
+                Tables\Columns\TextColumn::make('price')->label('Price')->money('EGP')->sortable(),
+                ShipmentTableComponents::shipmentDateColumn(),
+                ShipmentTableComponents::awbColumn(),
+                ShipmentTableComponents::receiverColumn(),
             ])
-            ->filters([
-                Tables\Filters\SelectFilter::make('status')->label('Status')
-                    ->options(ShipmentStatus::class)
-                    ->multiple(),
-            ])
+            ->filters(ShipmentTableComponents::filters($scopeKey, includeCompany: false))
             ->actions([
                 PinnedShipment::makeTableAction($scopeKey),
                 Tables\Actions\ViewAction::make(),

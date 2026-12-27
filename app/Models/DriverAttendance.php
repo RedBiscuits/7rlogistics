@@ -2,16 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Traits\RecordsModelChangeNotifications;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Builder;
-use App\Models\Traits\RecordsModelChangeNotifications;
-use Carbon\Carbon;
 
 class DriverAttendance extends Model
 {
     use HasFactory, RecordsModelChangeNotifications;
+
+    public const OPERATIONAL_TIMEZONE = 'Africa/Cairo';
+
+    public const STANDARD_SHIFT_HOURS = 9.0;
+
+    public const LONG_SHIFT_THRESHOLD_HOURS = 16.0;
 
     protected $fillable = [
         'driver_id',
@@ -25,6 +30,10 @@ class DriverAttendance extends Model
         'hours_worked',
         'date',
         'shift_number',
+        'source',
+        'is_flagged_long_shift',
+        'recorded_by',
+        'notes',
     ];
 
     protected $casts = [
@@ -36,6 +45,7 @@ class DriverAttendance extends Model
         'check_out_longitude' => 'decimal:8',
         'hours_worked' => 'decimal:2',
         'date' => 'date',
+        'is_flagged_long_shift' => 'boolean',
     ];
 
     public function driver(): BelongsTo
@@ -46,6 +56,11 @@ class DriverAttendance extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(AttendanceLocation::class, 'attendance_location_id');
+    }
+
+    public function recordedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recorded_by');
     }
 
     public function scopeForDriver(Builder $query, int $driverId): Builder
@@ -91,35 +106,56 @@ class DriverAttendance extends Model
     }
 
     /**
-     * Calculate hours worked from check-in and check-out times
+     * Calculate hours worked from check-in and check-out times (handles overnight shifts cleanly).
      */
     public function calculateHours(): ?float
     {
-        if (!$this->check_in_at || !$this->check_out_at) {
+        if (! $this->check_in_at || ! $this->check_out_at) {
             return null;
         }
 
-        $hours = $this->check_in_at->diffInMinutes($this->check_out_at) / 60;
-        return round($hours, 2);
+        if ($this->check_out_at->lessThan($this->check_in_at)) {
+            return 0.0;
+        }
+
+        $minutes = $this->check_in_at->diffInMinutes($this->check_out_at);
+
+        return round($minutes / 60, 2);
     }
 
     /**
-     * Auto-calculate hours when check-out is set
+     * Whether this shift requires HR review (exceeded 16h open or completed).
      */
-    protected static function boot()
+    public function needsHrReview(): bool
     {
-        parent::boot();
+        if ($this->is_flagged_long_shift) {
+            return true;
+        }
 
-        static::updating(function ($attendance) {
-            if ($attendance->isDirty('check_out_at') && $attendance->check_out_at) {
-                $hours = $attendance->calculateHours();
-                $attendance->hours_worked = $hours !== null ? min($hours, 999.99) : null;
-            }
-        });
+        if ($this->check_in_at && ! $this->check_out_at) {
+            $elapsedHours = $this->check_in_at->diffInMinutes(now()) / 60;
+
+            return $elapsedHours > self::LONG_SHIFT_THRESHOLD_HOURS;
+        }
+
+        return $this->hours_worked !== null && (float) $this->hours_worked > self::LONG_SHIFT_THRESHOLD_HOURS;
     }
 
     /**
-     * Get hours worked (calculated if not set)
+     * Overtime hours strictly over the 9h standard shift.
+     */
+    public function overtimeHours(): float
+    {
+        $hours = $this->hours_worked;
+        if ($hours === null || $hours <= self::STANDARD_SHIFT_HOURS) {
+            return 0.0;
+        }
+
+        return round($hours - self::STANDARD_SHIFT_HOURS, 2);
+    }
+
+    /**
+     * Get hours worked (calculated if not set).
      */
     public function getHoursWorkedAttribute($value): ?float
     {

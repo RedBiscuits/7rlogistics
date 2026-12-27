@@ -59,7 +59,7 @@ class AttendanceController extends Controller
             ]);
         }
 
-        $today = now()->toDateString();
+        $today = now(DriverAttendance::OPERATIONAL_TIMEZONE)->toDateString();
 
         $attendance = DriverAttendance::create([
             'driver_id' => $driver->id,
@@ -69,6 +69,7 @@ class AttendanceController extends Controller
             'check_in_longitude' => $request->longitude,
             'date' => $today,
             'shift_number' => DriverAttendance::nextShiftNumber($driver->id, $today),
+            'source' => 'mobile',
         ]);
 
         $attendance->load(['location', 'driver']);
@@ -121,19 +122,25 @@ class AttendanceController extends Controller
         /** @var \App\Models\Driver $driver */
         $driver = $request->user();
 
+        $today = now(DriverAttendance::OPERATIONAL_TIMEZONE)->toDateString();
+
         $activeShift = DriverAttendance::forDriver($driver->id)
             ->checkedIn()
             ->latest('check_in_at')
             ->first();
 
-        $completedHours = (float) DriverAttendance::forDriver($driver->id)
-            ->forDate(now()->toDateString())
+        // Include overnight shifts that started yesterday and checked out today
+        $todayShiftsQuery = DriverAttendance::forDriver($driver->id)
+            ->where(function ($q) use ($today) {
+                $q->whereDate('date', $today)
+                    ->orWhereDate('check_out_at', $today);
+            });
+
+        $completedHours = (float) (clone $todayShiftsQuery)
             ->completed()
             ->sum('hours_worked');
 
-        $shiftsToday = (int) DriverAttendance::forDriver($driver->id)
-            ->forDate(now()->toDateString())
-            ->count();
+        $shiftsToday = (int) (clone $todayShiftsQuery)->count();
 
         return response()->json([
             'checked_in' => $activeShift !== null,
@@ -148,8 +155,8 @@ class AttendanceController extends Controller
         /** @var \App\Models\Driver $driver */
         $driver = $request->user();
 
+        // Include both completed and open (checked-in) shifts so unclosed sign-ins are never dropped
         $query = DriverAttendance::forDriver($driver->id)
-            ->completed()
             ->with('location')
             ->orderBy('date', 'desc')
             ->orderBy('shift_number', 'asc');
@@ -178,10 +185,15 @@ class AttendanceController extends Controller
         /** @var \App\Models\Driver $driver */
         $driver = $request->user();
 
+        $today = now(DriverAttendance::OPERATIONAL_TIMEZONE)->toDateString();
+
         $shifts = DriverAttendance::forDriver($driver->id)
-            ->forDate(now()->toDateString())
+            ->where(function ($q) use ($today) {
+                $q->whereDate('date', $today)
+                    ->orWhereDate('check_out_at', $today);
+            })
             ->with('location')
-            ->orderBy('shift_number', 'asc')
+            ->orderBy('check_in_at', 'asc')
             ->get();
 
         // Also check for any unchecked-out shift from a previous day (e.g. driver forgot to check out)
@@ -234,14 +246,16 @@ class AttendanceController extends Controller
 
         $attendances = DriverAttendance::forDriver($driver->id)
             ->forMonth($year, $month)
-            ->completed()
+            ->with('location')
             ->orderBy('date')
             ->orderBy('shift_number')
             ->get();
 
+        $completedAttendances = $attendances->whereNotNull('check_out_at');
         $totalShifts = $attendances->count();
-        $totalDays = $attendances->pluck('date')->unique()->count();
-        $totalHours = $attendances->sum('hours_worked');
+        $openShifts = $attendances->whereNull('check_out_at')->count();
+        $totalDays = $attendances->pluck('date')->map(fn ($d) => $d?->toDateString())->filter()->unique()->count();
+        $totalHours = $completedAttendances->sum('hours_worked');
         $averageHoursPerDay = $totalDays > 0 ? round($totalHours / $totalDays, 2) : 0;
 
         return response()->json([
@@ -249,6 +263,7 @@ class AttendanceController extends Controller
             'month' => $month,
             'total_days_worked' => $totalDays,
             'total_shifts' => $totalShifts,
+            'open_shifts' => $openShifts,
             'total_hours' => round($totalHours, 2),
             'average_hours_per_day' => $averageHoursPerDay,
             'attendances' => AttendanceResource::collection($attendances),

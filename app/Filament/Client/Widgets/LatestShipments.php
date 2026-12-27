@@ -2,6 +2,7 @@
 
 namespace App\Filament\Client\Widgets;
 
+use App\Filament\Shared\ShipmentTableComponents;
 use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 use Filament\Tables;
 use Filament\Tables\Table;
@@ -19,15 +20,20 @@ class LatestShipments extends BaseWidget
     {
         return $table
             ->query(
-                auth()->user()->company->shipments()->orderBy('created_at', 'desc')->getQuery()
+                auth()->user()->company->shipments()
+                    ->with(['user', 'fromArea', 'toArea', 'truck.truckType', 'driver'])
+                    ->orderBy('pickup_date', 'desc')
+                    ->getQuery()
             )
             ->columns([
-                Tables\Columns\TextColumn::make('user.name')->label('User')->sortable(),
+                Tables\Columns\TextColumn::make('id')->label('Code')->sortable(),
                 Tables\Columns\TextColumn::make('fromArea.name')->label('From Area'),
                 Tables\Columns\TextColumn::make('toArea.name')->label('To Area'),
-                Tables\Columns\TextColumn::make('truck.name')->label('Truck'),
+                ShipmentTableComponents::truckColumn(),
+                ShipmentTableComponents::driverColumn(),
                 Tables\Columns\TextColumn::make('status')->label('Status')->badge(),
                 Tables\Columns\TextColumn::make('price')->label('Price')->money('EGP'),
+                ShipmentTableComponents::shipmentDateColumn(),
             ]);
     }
 }

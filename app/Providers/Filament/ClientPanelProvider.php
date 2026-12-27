@@ -47,6 +47,10 @@ class ClientPanelProvider extends PanelProvider
             ])
             ->login(Login::class)
             ->discoverResources(in: app_path('Filament/Client/Resources'), for: 'App\\Filament\\Client\\Resources')
+            ->navigationGroups([
+                'Freight management',
+                'Pricing & Routes',
+            ])
             ->discoverPages(in: app_path('Filament/Client/Pages'), for: 'App\\Filament\\Client\\Pages')
             ->pages([
                 Pages\Dashboard::class,

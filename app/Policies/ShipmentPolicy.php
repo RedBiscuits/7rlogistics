@@ -23,7 +23,15 @@ class ShipmentPolicy
      */
     public function view(User $user, Shipment $shipment): bool
     {
-        return $user->can('view_shipment');
+        if (! $user->can('view_shipment')) {
+            return false;
+        }
+
+        if ($user->hasRole('Client') && ! $user->hasAnyRole(['Super Admin', 'Operations', 'Finance'])) {
+            return (int) $shipment->company_id === (int) $user->company_id;
+        }
+
+        return true;
     }
 
     /**
@@ -39,6 +47,10 @@ class ShipmentPolicy
      */
     public function update(User $user, Shipment $shipment): bool
     {
+        if ($user->hasRole('Client') && ! $user->hasAnyRole(['Super Admin', 'Operations', 'Finance'])) {
+            return false;
+        }
+
         return $user->can('update_shipment');
     }
 
