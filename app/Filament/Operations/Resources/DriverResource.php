@@ -2,6 +2,7 @@
 
 namespace App\Filament\Operations\Resources;
 
+use App\Enums\LicenseType;
 use App\Filament\Operations\Resources\DriverResource\Pages;
 use App\Filament\Operations\Resources\DriverResource\RelationManagers\AttendancesRelationManager;
 use App\Filament\Operations\Resources\DriverResource\RelationManagers\MissionsRelationManager;
@@ -51,11 +52,7 @@ class DriverResource extends Resource
 
                 \Filament\Forms\Components\Select::make('license_type')
                     ->label('License Type')
-                    ->options([
-                        'درجة أولي' => 'درجة أولي',
-                        'درجة تانية' => 'درجة تانية',
-                        'درجة ثالثة' => 'درجة ثالثة',
-                    ])
+                    ->options(LicenseType::options())
                     ->searchable()
                     ->nullable(),
 
