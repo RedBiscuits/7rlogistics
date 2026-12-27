@@ -89,7 +89,8 @@ class DriverResource extends Resource
                             ->openable()
                             ->previewable()
                             ->image()
-                            ->disabled(),
+                            ->disabled()
+                            ->deletable(false),
 
                         SpatieMediaLibraryFileUpload::make('license_back')
                             ->collection('license_back')
@@ -98,7 +99,8 @@ class DriverResource extends Resource
                             ->openable()
                             ->previewable()
                             ->image()
-                            ->disabled(),
+                            ->disabled()
+                            ->deletable(false),
 
                         SpatieMediaLibraryFileUpload::make('attachments')
                             ->collection('attachments')
@@ -108,6 +110,7 @@ class DriverResource extends Resource
                             ->multiple()
                             ->previewable()
                             ->disabled()
+                            ->deletable(false)
                             ->columnSpanFull(),
                     ])
                     ->columns(2),

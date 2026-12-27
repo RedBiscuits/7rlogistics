@@ -387,6 +387,7 @@ class ShipmentResource extends Resource
                                     ->maxFiles(5)
                                     ->previewable(true)
                                     ->disabled(fn ($record): bool => $record !== null && $record->exists)
+                                    ->deletable(fn ($record): bool => ! ($record !== null && $record->exists))
                                     ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes()),
 
                                 Forms\Components\Placeholder::make('package_weight')
@@ -485,6 +486,7 @@ class ShipmentResource extends Resource
                     ->maxFiles(5)
                     ->previewable(true)
                     ->disabled(fn (?Shipment $record): bool => $record !== null && $record->exists)
+                    ->deletable(fn (?Shipment $record): bool => ! ($record !== null && $record->exists))
                     ->acceptedFileTypes(AcceptedMedia::getAcceptedMediaTypes()),
 
                 OdometerFormSection::make(readOnly: true),
@@ -499,7 +501,8 @@ class ShipmentResource extends Resource
                             ->multiple()
                             ->maxFiles(10)
                             ->previewable()
-                            ->disabled(),
+                            ->disabled()
+                            ->deletable(false),
                     ])
                     ->collapsible()
                     ->collapsed(fn ($record) => ! $record || $record->getMedia('delivery_proofs')->isEmpty())
@@ -517,6 +520,7 @@ class ShipmentResource extends Resource
                             ->previewable()
                             ->image()
                             ->disabled()
+                            ->deletable(false)
                             ->helperText('Photos uploaded via mobile app when picking up shipment'),
 
                         SpatieMediaLibraryFileUpload::make('delivery_photos')
@@ -529,6 +533,7 @@ class ShipmentResource extends Resource
                             ->previewable()
                             ->image()
                             ->disabled()
+                            ->deletable(false)
                             ->helperText('Photos uploaded via mobile app when delivering shipment'),
 
                         SpatieMediaLibraryFileUpload::make('toll_photos')
@@ -541,6 +546,7 @@ class ShipmentResource extends Resource
                             ->previewable()
                             ->image()
                             ->disabled()
+                            ->deletable(false)
                             ->helperText('Photos uploaded via mobile app for toll receipts'),
 
                         SpatieMediaLibraryFileUpload::make('signature')
@@ -551,6 +557,7 @@ class ShipmentResource extends Resource
                             ->previewable()
                             ->image()
                             ->disabled()
+                            ->deletable(false)
                             ->helperText('Signature captured via mobile app upon delivery'),
                     ])
                     ->collapsible()
