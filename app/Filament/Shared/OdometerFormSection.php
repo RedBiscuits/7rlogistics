@@ -21,6 +21,7 @@ class OdometerFormSection
                 ->downloadable()
                 ->openable()
                 ->previewable()
+                ->dehydrated(false)
                 ->disabled($readOnly),
 
             SpatieMediaLibraryFileUpload::make('odometer_after')
@@ -30,6 +31,7 @@ class OdometerFormSection
                 ->downloadable()
                 ->openable()
                 ->previewable()
+                ->dehydrated(false)
                 ->disabled($readOnly),
         ];
 

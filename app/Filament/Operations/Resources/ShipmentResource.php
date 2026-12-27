@@ -307,7 +307,7 @@ class ShipmentResource extends Resource
                                             $destination = $destination->first();
                                         }
                                     })
-                                    ->required(),
+                                    ->required(fn ($get) => $get('status') != 0 && $get('status') != 1),
 
                                 Forms\Components\TextInput::make('latitude')
                                     ->hiddenLabel()
