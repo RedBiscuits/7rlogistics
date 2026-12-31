@@ -2,16 +2,20 @@
 
 namespace App\Models;
 
+use App\Contracts\Employable;
+use App\Models\Concerns\HasHrRecords;
+use App\Models\Traits\RecordsModelChangeNotifications;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use App\Models\Traits\RecordsModelChangeNotifications;
 
-class Driver extends Model implements HasMedia
+class Driver extends Model implements Employable, HasMedia
 {
-    use HasApiTokens, InteractsWithMedia, RecordsModelChangeNotifications;
+    use HasApiTokens, HasHrRecords, InteractsWithMedia, RecordsModelChangeNotifications;
 
     protected $fillable = [
         'user_id',
@@ -33,6 +37,12 @@ class Driver extends Model implements HasMedia
         'biometric_token',
         'password',
         'lang',
+        'salary',
+        'employment_start_date',
+        'employment_end_date',
+        'max_loan_limit',
+        'annual_pto_allowance',
+        'comp_off_balance',
     ];
 
     protected $hidden = [
@@ -43,6 +53,12 @@ class Driver extends Model implements HasMedia
         'id_expire_date' => 'date',
         'driving_license_expire_date' => 'date',
         'car_license_expire_date' => 'date',
+        'employment_start_date' => 'date',
+        'employment_end_date' => 'date',
+        'salary' => 'decimal:2',
+        'max_loan_limit' => 'decimal:2',
+        'annual_pto_allowance' => 'integer',
+        'comp_off_balance' => 'integer',
         'password' => 'hashed',
     ];
 
@@ -74,6 +90,56 @@ class Driver extends Model implements HasMedia
     public function permittedCompanies()
     {
         return $this->belongsToMany(Company::class, 'company_driver')->withTimestamps();
+    }
+
+    public function compOffEntries(): HasMany
+    {
+        return $this->hasMany(HrCompOffEntry::class);
+    }
+
+    public function getEmployeeName(): string
+    {
+        return (string) $this->name;
+    }
+
+    public function getMonthlySalary(): float
+    {
+        return (float) ($this->salary ?? 0);
+    }
+
+    public function getWorkingDaysBasis(): int
+    {
+        return 26;
+    }
+
+    public function getMaxLoanLimit(): float
+    {
+        return (float) ($this->max_loan_limit ?? 0);
+    }
+
+    public function getAnnualLeaveAllowance(): int
+    {
+        return (int) ($this->annual_pto_allowance ?? 21);
+    }
+
+    public function usesSplitPayout(): bool
+    {
+        return true;
+    }
+
+    public function getEmploymentStartDate(): ?Carbon
+    {
+        return $this->employment_start_date;
+    }
+
+    public function getEmploymentEndDate(): ?Carbon
+    {
+        return $this->employment_end_date;
+    }
+
+    public function getEmployableLabel(): string
+    {
+        return 'Driver';
     }
 
     /**

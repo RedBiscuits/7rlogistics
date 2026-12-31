@@ -35,6 +35,8 @@ class LoginResponse extends AuthLoginResponse implements LoginResponseContract
             $url = route('filament.finance.pages.dashboard'); // Finance panel
         } elseif ($user->hasRole('Operations')) {
             $url = route('filament.operations.pages.dashboard'); // Operations panel
+        } elseif ($user->hasRole('HR')) {
+            $url = route('filament.hr.pages.dashboard'); // HR panel
         } else {
             Auth::logout(); // Log out the user
         }

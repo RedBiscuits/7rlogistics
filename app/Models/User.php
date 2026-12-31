@@ -55,6 +55,8 @@ class User extends Authenticatable implements FilamentUser
             return $this->hasRole('Finance');
         } elseif ($panel->getId() === 'operations') {
             return $this->hasRole('Operations');
+        } elseif ($panel->getId() === 'hr') {
+            return $this->hasAnyRole(['HR', 'Super Admin']);
         }
 
         return false;
