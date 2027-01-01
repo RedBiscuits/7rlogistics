@@ -10,7 +10,7 @@ enum LicenseType: string implements HasColor, HasLabel
     case FIRST = 'درجة أولي';
     case SECOND = 'درجة تانية';
     case THIRD = 'درجة ثالثة';
-    case PRIVATE = 'ملاكي';
+    case PRIVATE = 'Private';
 
     public function getLabel(): ?string
     {
@@ -18,7 +18,7 @@ enum LicenseType: string implements HasColor, HasLabel
             self::FIRST => 'درجة أولي',
             self::SECOND => 'درجة تانية',
             self::THIRD => 'درجة ثالثة',
-            self::PRIVATE => 'ملاكي (Private)',
+            self::PRIVATE => 'Private',
         };
     }
 
